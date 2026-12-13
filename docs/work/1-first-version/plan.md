@@ -440,4 +440,5 @@ a temp folder shown as a free drive letter (`subst`, e.g. `D:\Rescue`), removed 
 user name shows. Stop the recording before the window closes, or the desktop behind it gets recorded.
 Follow-up seen: sizes under 0.01 GB show as "0.00 GB" (folder sizes, map square size); an MB unit below 1 GB
 would read better, in the media and on small real folders.
+Owner approved that fix: `gb()` in app.js shows MB under 1 GB and KB under 1 MB (GB, TB, `gbGib()` and log lines unchanged), and the media was recorded again with ffmpeg's `gfxcapture` (Windows Graphics Capture by the window handle), which records only the window's own pixels; the screen-area capture caught a browser that covered the window.
 Next: 14, PR.

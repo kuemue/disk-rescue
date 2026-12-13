@@ -30,9 +30,13 @@ const msg = m => (m && I18N.en[m] ? t(m) : m || '');
 
 const num = n => Number(n || 0).toLocaleString('en-US');
 function gb(bytes) {
-  const x = (bytes || 0) / 1e9;
+  const b = bytes || 0;
+  const x = b / 1e9;
   if (x >= 1000) return (x / 1000).toFixed(x >= 10000 ? 0 : 2) + ' TB';
-  return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + ' GB';
+  if (x >= 1) return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + ' GB';
+  // Under 1 GB: MB or KB, so a small folder never reads "0.00 GB"
+  const small = (v, unit) => (v >= 10 ? v.toFixed(0) : v.toFixed(1).replace(/\.0$/, '')) + ' ' + unit;
+  return b >= 1e6 ? small(b / 1e6, 'MB') : small(b / 1e3, 'KB');
 }
 function gbGib(bytes) {
   const f = x => (x >= 100 ? x.toFixed(0) : x.toFixed(1));
