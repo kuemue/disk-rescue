@@ -21,7 +21,9 @@ _BUS = {7: "USB", 11: "SATA", 17: "NVMe", 8: "RAID", 3: "ATA", 10: "SAS", 12: "S
 def run_ps(command):
     flags = CREATE_NO_WINDOW if sys.platform == "win32" else 0
     return subprocess.run(
-        ["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
+        # Full path: the app runs as admin, so a powershell.exe planted next to it must never run.
+        [os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0",
+                      "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", command],
         capture_output=True, text=True, creationflags=flags, timeout=60,
     ).stdout
 
