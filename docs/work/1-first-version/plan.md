@@ -332,3 +332,22 @@ Blind-spot review: READY, 85%, round 3 (40% -> 70% -> 85%; the fragmented-file c
 round 3). Left below 100: diskpart exFAT/FAT32 on the runner is untried (stop + plan B defined); the NTFS
 fake builder is large; `--selftest` on the runner is untried; the real raw-disk path (identity, drop-off,
 refind) is proven only by the owner's USB-stick check; the CI privacy step waits for the owner's secret.
+
+### Hand-over 2 (session 2 stops here, context past 150k)
+Done and committed, 55 tests pass: the security fix from hand-over 1. FAT/FAT32 refuse a volume bigger than
+its partition; exFAT refuses a cluster heap past the volume or a volume past the partition; folders are capped
+at 256 MiB (`fs_fat.DIR_MAX`); NTFS drops MFT runs that are negative, empty or off the partition, and stops
+when the MFT total passes the partition size. Tests: `test_lying_boot_sector_is_refused`,
+`test_huge_folder_entry_is_capped`, `test_mft_run_off_the_partition_is_dropped`,
+`test_negative_or_empty_mft_run_is_dropped`.
+Half done: task 2. `disk_rescue/copier.py` is written (imports clean) but has NO tests yet. As written:
+`Map` (proven API plus `state_at(pos, n)`; `load` raises `RescueError("map", ...)`), `clip`, `Source`,
+`FileSource(path, size, bad, drop)`, `RawDiskSource(path, ident)`, `Copier` with the hand-over 1 signature
+(`sleep` defaults to `stop.wait`, so a pause during a drop-off wait is instant), `Stopped`,
+`RescueError(code, text)`. Map save writes the pieces' flush first; `pending` holds '+' marks since the last
+flush, and a `DriveFull` on flush turns them back to '?' before the map is written. The map's
+`current_pass` keeps GNU's numbers (`_PASS_STATE`). Copier does not close the source at the end of `run()`
+(scan rounds reuse it); call `close()`.
+Next: write `tests/test_copier.py` (port the 5 old self-tests on `FileSource` with a small `Store` piece size,
+plus the new tests listed in task 2), fix what they find, commit. Then tasks 6, 9, 10, 11, 12, 13, 14.
+Stops still open: the GitHub secret `DR_BANNED_LIST` (ask the owner); asks before e2e and the adversarial review.

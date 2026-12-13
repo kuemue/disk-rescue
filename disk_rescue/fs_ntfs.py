@@ -152,8 +152,16 @@ class NtfsReader:
                 segs.append((struct.unpack("<Q", a[0x10:0x18])[0], _runs_of(a)))
         cl = g[0]
         end = self.part_size or MAX_VOLUME          # runs off the partition come from a lying record 0
-        return [(l, n) for _, runs in sorted(segs, key=lambda s: s[0]) for l, n in runs
-                if l is not None and (l + n) * cl <= end]
+        out, total = [], 0
+        for _, runs in sorted(segs, key=lambda s: s[0]):
+            for l, n in runs:
+                if l is None or l < 0 or n <= 0 or (l + n) * cl > end:
+                    continue
+                total += n * cl
+                if total > end:                       # an MFT bigger than its partition is garbage
+                    return out
+                out.append((l, n))
+        return out
 
     def _scan(self, g, runs):
         cl, rs, _ = g

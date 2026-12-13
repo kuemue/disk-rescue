@@ -206,3 +206,12 @@ def test_mft_run_off_the_partition_is_dropped():
     assert good
     r.part_size = 4096                     # now every MFT run lies past the partition end
     assert r._mft_runs(g) == [] and r.entries() == []
+
+
+def test_negative_or_empty_mft_run_is_dropped(monkeypatch):
+    import disk_rescue.fs_ntfs as m
+    c, _ = build()
+    r = reader(c)
+    g = r._geometry()
+    monkeypatch.setattr(m, "_runs_of", lambda a: [(-5, 10), (3, 0), (2, 4)])
+    assert r._mft_runs(g) == [(2, 4)]
