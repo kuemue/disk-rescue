@@ -1,6 +1,6 @@
 # Intent: disk-rescue first version
 
-Issue: #1. Author: the owner (kuemue), written with Claude. Status: draft.
+Issue: #1. Author: the owner (kuemue), written with Claude. Status: accepted (2026-12-13, with choices 1C and 2B).
 
 ## Problem
 A hard disk starts to fail. It clicks, drops off the PC, or Windows says "you need to format it".
@@ -49,15 +49,19 @@ The five steps (design approved: the combined mockup):
 - Reuse the engine proven on the owner's disk (the ddrescue-style copier, the NTFS file table reader,
   the lost-name finder and their 5 self-tests). Copy it, strip anything personal, keep the tests passing.
 - English and Malay in the app (owner choice, 2026-12-13).
-- The save drive must be NTFS (owner choice, 2026-12-13). The app says so in plain words.
+- Any healthy save drive works: NTFS, exFAT or FAT32 (owner choice 1C, 2026-12-13). The app saves
+  the disk copy in 1 GB pieces, and only the parts it reads use space.
+- Folder ticks work for broken disks in NTFS, exFAT and FAT32 (owner choice 2B, 2026-12-13).
+  Mockup: https://claude.ai/artifact/G3hzt3VzKCKh9UqqUgEeuS
 
 ## Out of scope
 - Mac and Linux.
-- Disks that do not spin up or are not seen by Windows at all. Those need a repair shop.
 - Repairing the disk, or fixing the file system on it.
 - Phones, memory cards in cameras, and RAID sets.
-- Reading the folder tree of non-NTFS disks (exFAT, FAT32, Mac disks). For those the app copies the
+- Reading the folder tree of Mac and Linux disks (APFS, HFS+, ext4). For those the app copies the
   whole disk and the photo finder looks through the copy.
+- A disk that Windows cannot see. Step 1 shows a help screen instead: other port, other cable,
+  wait, and "stop and take it to a repair shop" when the disk clicks.
 - A paid version, accounts, or any online service.
 
 ## Open questions
