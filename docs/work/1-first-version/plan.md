@@ -320,6 +320,10 @@ and sleep injectable so the drop-off tests do not sleep); `FileSource(path, size
 n_fails `open()` calls return False; `refind() -> str | None` gives a new path, the copier tries it through
 `open()` and keeps the old path if it is refused; reset pass 1's resume position after the first pass 1 so
 later scan rounds do not skip; errors to the window as `RescueError(code, text)`.
+First fix (security review on `fs_fat.py`): untrusted boot-sector numbers can make `maxc` and cluster lists
+huge on a damaged disk (memory blow-up). Cap `maxc` by the real partition size when `part_size` is known,
+reject a volume whose cluster heap runs past its total sectors, and cap a NoFatChain folder at 256 MB; add a
+test with a lying boot sector. Same check for `fs_ntfs.py` (MFT size from record 0).
 Next: task 2, then 6, 9, 10, 11 (add `tests/test_real_fs.py` on the committed fixtures), 12, 13, 14.
 Stops still open: the GitHub secret `DR_BANNED_LIST` (ask the owner); asks before e2e and the adversarial
 review.
