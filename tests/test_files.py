@@ -267,3 +267,11 @@ def test_csv_header_and_bom(tmp_path):
         got = list(csv.reader(fh))
     assert got[0] == ["folder", "file", "size", "result", "percent"]
     assert got[-1] == ["Wedding", "喜宴.jpg", "10", "saved", "100"]
+
+
+def test_csv_cells_never_start_a_formula(tmp_path):
+    rows = [{"folder": "=cmd", "file": "@x.txt", "size": 1, "result": "saved", "percent": 100}]
+    p = tmp_path / "rescue-list.csv"
+    save_list(rows, str(p))
+    line = p.read_text(encoding="utf-8-sig").splitlines()[1]
+    assert line.startswith("'=cmd,'@x.txt,1,")

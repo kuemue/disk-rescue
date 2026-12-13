@@ -180,4 +180,7 @@ def save_list(rows, csv_path):
     with open(csv_path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["folder", "file", "size", "result", "percent"])
         w.writeheader()
-        w.writerows(rows)
+        for r in rows:
+            # names come from a damaged disk: a leading = + - @ must not run as an Excel formula
+            w.writerow({k: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+                        for k, v in r.items()})
