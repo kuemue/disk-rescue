@@ -415,3 +415,11 @@ without admin prints the refusal. `--selftest` returns 3 without WebView2 (no me
 ci.yml (PRs and pushes to non-main branches): privacy check (skips with a warning while the secret is
 missing), tests, build, self-test of the exe within 60 s, upload. release.yml: tag v* -> tests, build, SHA-256,
 draft release.
+
+### Session 5: task 12
+Done: `README.md` rewritten in plain English (R36): what it does, the three safety rules, download and
+SHA-256 check, SmartScreen and UAC steps, the five steps, `--demo`, `copy <disk number> <folder>`, limits,
+and how to build. Each claim checked against `__main__.py`, `job.py`, `api.py` and `i18n.js`.
+`docs/screenshot.png` made with headless Edge from `ui/index.html?demo=step4` (mock.js, made-up numbers,
+no folder names on step 4), checked by eye. Task 13 replaces it with `2-rescue.png` from the real window.
+Change from the plan: none. Next: 13, 14, PR.
