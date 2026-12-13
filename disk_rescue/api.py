@@ -190,7 +190,9 @@ class Api:
         """--selftest: the page calls this once it has drawn a status. Then the window closes."""
         self._selftest = page_drawn is True
         if self._window:
-            threading.Timer(0.5, self._window.destroy).start()
+            t = threading.Timer(0.5, self._window.destroy)
+            t.daemon = True
+            t.start()
         return self._selftest
 
     def on_closing(self):

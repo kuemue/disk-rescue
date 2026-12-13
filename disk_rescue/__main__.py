@@ -109,9 +109,12 @@ def run_window(demo=False, selftest=False):
     api._window = window
     window.events.closing += api.on_closing
 
+    guard = threading.Timer(45, window.destroy)     # --selftest: never hang the CI job
+    guard.daemon = True                             # and never keep the program alive after the window closed
+
     def after_start():
         if selftest:
-            threading.Timer(60, window.destroy).start()     # never hang the CI job
+            guard.start()
             if window.events.loaded.wait(30):
                 window.evaluate_js(SELFTEST_JS)
 
@@ -119,6 +122,7 @@ def run_window(demo=False, selftest=False):
     try:
         webview.start(after_start, private_mode=False, storage_path=settings.data_dir())
     finally:
+        guard.cancel()
         api._job.close()
     if selftest:
         return 0 if api._selftest else 1
