@@ -30,6 +30,11 @@ All new unless marked.
   `{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}` under HKLM (WOW6432Node too) and HKCU, `pv` not empty and
   not `0.0.0.0`; else a message box with Microsoft's WebView2 link. Registers the window `closing`
   event: while a job runs it cancels the close and asks the page to show the Pause dialog (R23).
+  Testable without a desktop: `launch_plan(argv, is_admin) -> "window" | "relaunch_admin" | "demo" |
+  "copy" | "copy_refused"` and `api.on_closing() -> bool` (False and `status().ask_pause = True` while a
+  job runs) are plain functions with unit tests in `test_main.py`; the pywebview wiring around them is
+  two lines, covered by the CI `--selftest` run and the owner's USB-stick check. `--selftest` is also
+  handled here.
 - `disk_rescue/settings.py`: `%LOCALAPPDATA%\disk-rescue\settings.json` (language), read and written
   whole. pywebview's private mode would forget localStorage, so the language lives here (R31).
 - `disk_rescue/demo/` (package): fake disk builders used by `--demo` and by the tests (task 2b).
@@ -49,6 +54,7 @@ All new unless marked.
 - `disk-rescue.spec`, `build.ps1`: PyInstaller one-file build, no UAC manifest, `console=False` (R32).
 - `.github/workflows/ci.yml`, `.github/workflows/release.yml` (R35).
 - `README.md` (changed), `docs/screenshot.png` (R36).
+- `tests/fixtures/`: three gzipped Windows-made VHDs + manifests (task 1b).
 - `docs/media/threads/`: 4 stills (1080 x 1350) and `walkthrough.mp4` for the Threads post (task 13).
 
 ## Interfaces (the contract between tasks)
@@ -145,6 +151,20 @@ and a commit `<area>: <what> (#1)`. Never commit `dist/`, images or pieces.
    waiting; domain grown mid-run; pieces exist only where data was read; a deleted piece turns its `+`
    back to `?` on resume; a full drive (fake `Store` raising `DriveFull`) stops without marking bad;
    map never claims `+` for unflushed data.
+1b. **Real Windows-made test disks, first (burns the two biggest risks early).**
+   `scripts/make_real_vhds.ps1` + a `fixtures` job in ci.yml (`workflow_dispatch` and on changes to the
+   script). On the admin runner, `diskpart` makes three 64 MB fixed VHDs (NTFS on MBR, exFAT on GPT,
+   FAT32 on MBR), copies in a fixed synthetic file set made by the script itself (text files with known
+   bytes, a 5 MB file, a long name, a deep folder, a name with Malay and Chinese characters, an empty
+   file, a 200-byte file for NTFS resident data, and one fragmented file: fill the volume with 64 KB files,
+   delete every second one, then write a 3 MB file; `fsutil file queryextents` records its extent count in
+   the manifest and the job fails unless it is 2 or more), writes `manifest.json` (path, size, SHA-256, mtime), detaches, and gzips each VHD. The job
+   uploads them; the builder downloads (`gh run download`) and commits them to `tests/fixtures/`
+   (expected well under 1 MB each, mostly zeros; check the size before committing). No personal data:
+   every byte comes from the script. Done: the job is green and the three `.vhd.gz` + manifests are
+   committed. From then on the readers are tested locally, without admin, against real Windows file
+   systems. If diskpart fails on the runner, stop and tell the owner before going on (plan B: the owner
+   runs the same script once as admin on his PC).
 2b. **disk_rescue/demo/ (fake disks).** One package used by `--demo` and every test:
    - `demo/__init__.py`: `FakeDisk(path, size, bad, files)`; `write_mbr(f, parts)`, `write_gpt(f, parts)`
      (parts = `[(start, size, kind)]`); `photo_bytes(kind, size, exif_date=None)` for jpeg, png, mp4, heic;
@@ -207,11 +227,15 @@ and a commit `<area>: <what> (#1)`. Never commit `dist/`, images or pieces.
    normal browser. `--demo` uses `demo.demo_disk()`. `--tour` advances the steps on a timer (task 13).
 11. **Build.** `disk-rescue.spec` (onefile, no `uac_admin`, `console=False`, `datas` = `disk_rescue/ui/`),
    `build.ps1`. ci.yml on `windows-latest`: install, pytest, build, upload `disk-rescue.exe` artifact.
-   A second job (GitHub's Windows runners are admin) runs `scripts/make_real_vhds.ps1`: `diskpart` makes
-   three 64 MB fixed VHDs, formats them NTFS, exFAT and FAT32, copies a known file set in (with a long
-   name, a deep folder and a 5 MB file), detaches, and writes the VHD paths to `DR_REAL_FS_DIR`. Then
-   `test_real_fs.py` parses the raw VHD files and compares names, sizes and bytes. Without
-   `DR_REAL_FS_DIR` that test is skipped, so local runs pass without admin.
+   `test_real_fs.py` runs everywhere (no admin): it unzips the committed fixtures from task 1b, then
+   for each one: partitions.py finds the partition, the reader lists every manifest file with the right
+   size and mtime (2 s for FAT), files.py takes them out and the SHA-256 matches. A second pass plants
+   bad spots (FileSource `bad`) inside one file and inside the file table and checks the Saved / Partly
+   saved / Lost counts. The fake builders in `demo/` stay for the demo and for damage the fixtures
+   cannot show (folder loops, broken chains); the real fixtures are the judge of the readers.
+   Exe smoke test in ci.yml, after the build: `disk-rescue.exe --selftest` opens the real window on the
+   demo disk, the page calls `api.selftest()` (proves WebView2, the `ui/` files packed in the exe and the
+   bridge all work), then closes itself; exit code 0 within 60 s, else the job fails.
    `test_safety.py` (R1, R2, R3): RawDiskSource calls CreateFileW with GENERIC_READ only (CreateFileW
    patched to record the flags); a full demo run leaves the source file's SHA-256 unchanged; no module
    opens the source path for writing (static scan for GENERIC_WRITE and write modes on Source paths);
@@ -230,15 +254,16 @@ and a commit `<area>: <what> (#1)`. Never commit `dist/`, images or pieces.
    - Demo folder names are made up (Holiday 2023, Wedding, Documents, Phone backup). Nothing from the owner.
    - The README uses `2-rescue.png` as its screenshot, replacing the headless one in task 12.
    Done: 4 PNGs and 1 MP4 in `docs/media/threads/`, each opened and checked by eye before commit.
+   (Marketing media, checked by eye; not part of the build's pass/fail.)
 14. **Final privacy sweep** before the PR: `scripts/privacy_check.py` over every commit on the branch,
    plus a look at each image and the video for names. (The same check already runs before every push.)
 
-Task 2b comes right after task 2. Then tasks 3, 5, 7 and 8 touch different files and need only the
+Task 1b runs right after task 1 (it needs only the script). Task 2b comes right after task 2. Then tasks 3, 5, 7 and 8 touch different files and need only the
 interfaces above: they may run in parallel. Tasks 2, 2b, 4, 6, 9, 10 run in order.
 
 ## Risks
-- Riskiest: the fake-disk builders and the readers come from the same author, so a shared mistake
-  passes both. The real-VHD job in CI (task 11) is the check against real Windows-made file systems.
+- Riskiest was: fake-disk builders and readers from the same author. Now the readers are judged by
+  real Windows-made NTFS, exFAT and FAT32 fixtures (task 1b), built first so a runner problem shows on day one.
 - Changing the proven copier (pieces, 4 KiB, pass order) can break resume. The ported 5 tests plus the
   stop and drop-off tests guard it.
 - pywebview in an elevated process: WebView2 needs a writable data folder; set `storage_path` to
@@ -255,7 +280,7 @@ interfaces above: they may run in parallel. Tasks 2, 2b, 4, 6, 9, 10 run in orde
 - `python scripts/privacy_check.py` passes on every commit of the branch.
 - `disk-rescue.exe --demo` opens with no UAC prompt; `disk-rescue.exe copy` from an admin terminal
   prints progress lines.
-- CI: the unit job and the real-VHD job pass; the build job uploads `disk-rescue.exe`.
+- CI: unit tests (with the real fixtures) pass; the build job uploads `disk-rescue.exe`; `--selftest` exits 0.
 - `python -m disk_rescue --demo`: all five steps in the window on the fake disk; screenshot in README.
 - `build.ps1` makes `dist\disk-rescue.exe`; it starts with a UAC prompt.
 - Owner check (Claude cannot run as admin): run the .exe on a healthy USB stick, tick one folder,
@@ -264,8 +289,7 @@ interfaces above: they may run in parallel. Tasks 2, 2b, 4, 6, 9, 10 run in orde
 ## As built
 (Hand-over notes and changes from this plan go here.)
 
-Blind-spot review: REVISE, 70%, round 2 (10 points fixed after round 1 at 40%; the round-2 identity
-point fixed after it). What keeps it below 90%: the fake-disk builders and readers share one author;
-the real-VHD CI job is new and unproven on runners; the window close cancel and the UAC relaunch need a
-real desktop (no automated test); task 13 recording is manual on this PC. The owner decides whether to
-build at this score.
+Blind-spot review: READY, 85%, round 3 (40% -> 70% -> 85%; the fragmented-file check fixed after
+round 3). Left below 100: diskpart exFAT/FAT32 on the runner is untried (stop + plan B defined); the NTFS
+fake builder is large; `--selftest` on the runner is untried; the real raw-disk path (identity, drop-off,
+refind) is proven only by the owner's USB-stick check; the CI privacy step waits for the owner's secret.
