@@ -1,0 +1,13 @@
+[project]
+name = "disk-rescue"
+version = "0.1.0"
+description = "Free tool to rescue files from a failing hard disk. Never writes to the broken disk."
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["pywebview>=5"]
+
+[dependency-groups]
+dev = ["pytest", "pyinstaller"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

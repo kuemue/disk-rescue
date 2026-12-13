@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disk Rescue</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="bar">
+  <span class="ico"></span><span data-i18n="app_name"></span>
+  <span class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="ms">Bahasa Melayu</button>
+  </span>
+</div>
+
+<div class="app">
+  <nav class="side">
+    <h4 data-i18n="steps"></h4>
+    <div class="step" data-s="1"><i>1</i><span data-i18n="step1"></span></div>
+    <div class="step" data-s="2"><i>2</i><span data-i18n="step2"></span></div>
+    <div class="step" data-s="3"><i>3</i><span data-i18n="step3"></span></div>
+    <div class="step" data-s="4"><i>4</i><span data-i18n="step4"></span></div>
+    <div class="step" data-s="5"><i>5</i><span data-i18n="step5"></span></div>
+  </nav>
+
+  <main class="main">
+    <div class="err" id="err" hidden></div>
+    <div class="loading" id="loading" data-i18n="loading"></div>
+
+    <!-- step 1: pick the broken disk -->
+    <section data-p="1" hidden>
+      <div id="disks-box">
+        <h2 data-i18n="s1_title"></h2>
+        <p class="sub" data-i18n="s1_sub"></p>
+        <div id="disks"></div>
+        <div class="warn" data-i18n="s1_warn_chkdsk"></div>
+        <div class="row"><button class="btn pri" id="s1-next" disabled data-i18n="next"></button></div>
+      </div>
+      <div id="help-box" hidden>
+        <h2 data-i18n="help_title"></h2>
+        <p class="sub" data-i18n="help_sub"></p>
+        <ol class="help">
+          <li data-i18n="help_port"></li>
+          <li data-i18n="help_cable"></li>
+          <li data-i18n="help_wait"></li>
+        </ol>
+        <div class="warn bad" data-i18n="help_noise"></div>
+        <div class="row"><button class="btn pri" id="look-again" data-i18n="look_again"></button></div>
+      </div>
+    </section>
+
+    <!-- step 2: pick a safe place -->
+    <section data-p="2" hidden>
+      <h2 data-i18n="s2_title"></h2>
+      <p class="sub" data-i18n="s2_sub"></p>
+      <div class="row"><button class="btn" id="pick-folder" data-i18n="pick_folder"></button></div>
+      <div class="disk sel" id="place" hidden>
+        <span class="dico ok"></span>
+        <div><b id="place-path"></b><small id="place-room"></small></div>
+      </div>
+      <div class="warn" id="place-note" hidden></div>
+      <div class="warn" data-i18n="s2_warn_broken"></div>
+      <div class="row">
+        <button class="btn pri" id="s2-next" disabled data-i18n="next"></button>
+        <button class="btn" id="s2-continue" hidden data-i18n="continue_last"></button>
+      </div>
+    </section>
+
+    <!-- step 3: quick scan, then tick -->
+    <section data-p="3" hidden>
+      <div id="scan-box">
+        <h2 data-i18n="s3_scanning"></h2>
+        <p class="sub" id="scan-found"></p>
+        <div class="meter busy"><span class="b"></span></div>
+        <p class="sub mono" id="scan-last"></p>
+      </div>
+      <div id="tick-box" hidden>
+        <h2 data-i18n="s3_title"></h2>
+        <p class="sub" id="tick-total"></p>
+        <div class="tree" id="tree"></div>
+        <div class="warn bad" id="tick-room" hidden data-i18n="s3_no_room"></div>
+        <div class="row"><button class="btn pri" id="s3-start" disabled data-i18n="start_rescue"></button></div>
+      </div>
+      <div id="whole-box" hidden>
+        <h2 data-i18n="s3_unknown_title"></h2>
+        <p class="sub" data-i18n="s3_unknown_sub"></p>
+        <div class="row"><button class="btn pri" id="s3-whole" data-i18n="copy_whole"></button></div>
+      </div>
+    </section>
+
+    <!-- step 4: rescue -->
+    <section data-p="4" hidden>
+      <div class="head">
+        <div class="big" id="r-files"></div>
+        <label class="sw"><input type="checkbox" id="det"> <span data-i18n="details"></span></label>
+      </div>
+      <p class="sub" id="r-sub"></p>
+      <div class="warn" id="r-msg" hidden></div>
+      <div class="meter"><span class="g" id="m-g"></span><span class="r" id="m-r"></span><span class="n" id="m-n"></span></div>
+      <div class="key">
+        <span style="--c:#2f9e44" id="k-saved"></span>
+        <span style="--c:#d64545" id="k-bad"></span>
+        <span style="--c:#cfcfcf" id="k-not"></span>
+      </div>
+      <div id="simple">
+        <div class="facts">
+          <div class="fact"><small data-i18n="time_left"></small><b id="f-time"></b></div>
+          <div class="fact"><small data-i18n="photos_ready"></small><b id="f-photos"></b></div>
+          <div class="fact"><small data-i18n="dropped_off"></small><b id="f-drops"></b></div>
+        </div>
+      </div>
+      <div id="expert" hidden>
+        <div class="maphead" id="map-title"></div>
+        <div class="map" id="map"></div>
+        <div class="key">
+          <span style="--c:#2f9e44" data-i18n="map_saved"></span>
+          <span style="--c:#e9a23b" data-i18n="map_retry"></span>
+          <span style="--c:#d64545" data-i18n="map_bad"></span>
+          <span style="--c:#cfcfcf" data-i18n="map_not"></span>
+          <span style="--c:#0067c0" data-i18n="map_now"></span>
+        </div>
+        <div class="facts">
+          <div class="fact"><small data-i18n="pass"></small><b id="d-pass"></b></div>
+          <div class="fact"><small data-i18n="speed"></small><b id="d-speed"></b></div>
+          <div class="fact"><small data-i18n="read_errors"></small><b id="d-errors"></b></div>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="row">
+        <button class="btn pri" id="open-ready" data-i18n="open_ready"></button>
+        <button class="btn" id="pause-btn" data-i18n="pause"></button>
+        <button class="btn" id="resume-btn" hidden data-i18n="resume"></button>
+      </div>
+    </section>
+
+    <!-- step 5: results -->
+    <section data-p="5" hidden>
+      <h2 data-i18n="s5_title"></h2>
+      <p class="sub" id="res-sub"></p>
+      <div class="warn" id="res-msg" hidden></div>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th data-i18n="col_folder"></th><th class="num" data-i18n="col_saved"></th>
+            <th class="num" data-i18n="col_partly"></th><th class="num" data-i18n="col_lost"></th>
+            <th data-i18n="col_state"></th>
+          </tr></thead>
+          <tbody id="res-rows"></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <button class="btn pri" id="open-saved" data-i18n="open_saved"></button>
+        <button class="btn" id="save-list" data-i18n="save_list"></button>
+        <button class="btn" id="rescue-rest" data-i18n="rescue_rest"></button>
+        <button class="btn" id="find-photos" data-i18n="find_photos"></button>
+      </div>
+      <button class="link" id="make-image" data-i18n="make_image"></button>
+    </section>
+  </main>
+</div>
+
+<div class="dlg" id="dlg" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <h3 id="dlg-title" data-i18n="dlg_title"></h3>
+    <p id="dlg-text"></p>
+    <div class="row">
+      <button class="btn" id="dlg-keep" data-i18n="dlg_keep"></button>
+      <button class="btn pri" id="dlg-pause" data-i18n="pause"></button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
