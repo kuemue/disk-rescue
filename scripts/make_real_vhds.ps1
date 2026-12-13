@@ -79,7 +79,7 @@ foreach ($d in $disks) {
     $ext = (fsutil file queryextents 'T:\Documents\fragmented.bin' | Where-Object { $_ -match 'VCN' }).Count
     Write-Host "$($d.Name): fragmented.bin has $ext extents"
     if ($ext -lt 2) { throw "$($d.Name): fragmented.bin is not fragmented ($ext extents)" }
-    $files = Get-ChildItem -LiteralPath $root -Recurse -File -Force |
+    $files = Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '^T:\\System Volume Information' } |
         ForEach-Object {
             @{
