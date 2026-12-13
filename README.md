@@ -3,7 +3,7 @@
 A free Windows app that copies your files off a failing hard disk. It reads your most important
 folders first. It never writes to the broken disk.
 
-![Disk Rescue, step 4: files are coming back](docs/screenshot.png)
+![Disk Rescue, step 4: files are coming back](docs/media/threads/2-rescue.png)
 
 ## Before you start: keep the disk safe
 

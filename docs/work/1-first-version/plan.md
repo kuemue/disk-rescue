@@ -423,3 +423,21 @@ and how to build. Each claim checked against `__main__.py`, `job.py`, `api.py` a
 `docs/screenshot.png` made with headless Edge from `ui/index.html?demo=step4` (mock.js, made-up numbers,
 no folder names on step 4), checked by eye. Task 13 replaces it with `2-rescue.png` from the real window.
 Change from the plan: none. Next: 13, 14, PR.
+
+### Session 6: task 13
+Done: `python -m disk_rescue --demo --tour` (`disk_rescue/tour.py`, `launch_plan` returns `tour`). The real window
+on the demo disk clicks its own buttons on a timer (about 27 s): Next, Choose a folder, tick Holiday 2023 and
+Wedding, Start rescue, Details on, results. English and page zoom 1.15 are set by script, not saved.
+Media in `docs/media/threads/`: `walkthrough.mp4` (26.7 s, H.264, 1080 x 1350, no sound) and four 1080 x 1350
+stills, each checked by eye (right step, readable, no PC name or real path). README now shows `2-rescue.png`;
+`docs/screenshot.png` is removed (nothing else used it).
+Changes from the plan: the window is 900 x 1032, not 900 x 1125 (a 1920 x 1080 screen cannot show 1125); the
+video scales it to 1080 x 1212 and pads to 1080 x 1350. ffmpeg's `title=` capture records a blank white window
+(WebView2 draws on the GPU), so the recording grabs the window's screen area (`gdigrab -i desktop` with
+offset and size) with the window on top. Api gets `tour_place`: `pick_folder` returns it with no dialog, and
+the demo disk is read through `tour.SlowSource` (2 MB/s plus 25 ms a read), only in the tour. The save folder is
+a temp folder shown as a free drive letter (`subst`, e.g. `D:\Rescue`), removed when the window closes, so no
+user name shows. Stop the recording before the window closes, or the desktop behind it gets recorded.
+Follow-up seen: sizes under 0.01 GB show as "0.00 GB" (folder sizes, map square size); an MB unit below 1 GB
+would read better, in the media and on small real folders.
+Next: 14, PR.

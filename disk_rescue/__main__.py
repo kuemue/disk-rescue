@@ -7,7 +7,7 @@ import subprocess
 import sys
 import threading
 
-USAGE = "Usage: disk-rescue.exe [--demo | --selftest | copy <disk number> <folder>]"
+USAGE = "Usage: disk-rescue.exe [--demo [--tour] | --selftest | copy <disk number> <folder>]"
 WEBVIEW2_KEY = r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 WEBVIEW2_LINK = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
 SELFTEST_JS = ("setTimeout(function () { window.pywebview.api.selftest("
@@ -15,8 +15,10 @@ SELFTEST_JS = ("setTimeout(function () { window.pywebview.api.selftest("
 
 
 def launch_plan(argv, is_admin):
-    """What to do for these arguments: window | relaunch_admin | demo | selftest | copy | copy_refused | usage."""
-    if argv[:1] == ["--demo"]:
+    """What to do: window | relaunch_admin | demo | tour | selftest | copy | copy_refused | usage."""
+    if argv == ["--demo", "--tour"]:
+        return "tour"
+    if argv == ["--demo"]:
         return "demo"
     if argv[:1] == ["--selftest"]:
         return "selftest"
@@ -51,6 +53,8 @@ def main(argv=None):
         return run_copy(argv[1], argv[2])
     if plan == "relaunch_admin":
         return _relaunch_admin(argv)
+    if plan == "tour":
+        return run_tour()
     return run_window(demo=plan in ("demo", "selftest"), selftest=plan == "selftest")
 
 
@@ -89,7 +93,7 @@ def webview2_installed():
     return False
 
 
-def run_window(demo=False, selftest=False):
+def run_window(demo=False, selftest=False, tour_place=None):
     if not webview2_installed():
         if selftest:                  # no message box: nobody is there to close it
             return 3
@@ -102,17 +106,27 @@ def run_window(demo=False, selftest=False):
     from . import settings
     from .api import Api
 
-    api = Api(demo=demo)
+    api = Api(demo=demo, tour_place=tour_place)
     ui = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "index.html")
-    window = webview.create_window("Disk Rescue" + (" (demo)" if demo and not selftest else ""), ui,
-                                   js_api=api, width=1100, height=720, min_size=(900, 600))
+    if tour_place:
+        from . import tour
+        size = dict(width=tour.WIDTH, height=tour.HEIGHT, x=0, y=0, on_top=True)
+        title = tour.TITLE
+    else:
+        size = dict(width=1100, height=720)
+        title = "Disk Rescue" + (" (demo)" if demo and not selftest else "")
+    window = webview.create_window(title, ui, js_api=api, min_size=(900, 600), **size)
     api._window = window
     window.events.closing += api.on_closing
 
-    guard = threading.Timer(45, window.destroy)     # --selftest: never hang the CI job
+    guard = threading.Timer(90 if tour_place else 45, window.destroy)   # --selftest: never hang the CI job
     guard.daemon = True                             # and never keep the program alive after the window closed
 
     def after_start():
+        if tour_place:
+            from . import tour
+            guard.start()
+            tour.run(window, api)
         if selftest:
             guard.start()
             if window.events.loaded.wait(30):
@@ -127,6 +141,16 @@ def run_window(demo=False, selftest=False):
     if selftest:
         return 0 if api._selftest else 1
     return 0
+
+
+def run_tour():
+    """--demo --tour: the window walks itself through the five steps, for the Threads video (task 13)."""
+    from . import tour
+    place = tour.Place()
+    try:
+        return run_window(demo=True, tour_place=place.path)
+    finally:
+        place.close()
 
 
 def run_copy(disk, folder):

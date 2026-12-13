@@ -15,9 +15,10 @@ DEMO_NUMBER = 99          # the demo disk's number in the step 1 list
 
 
 class Api:
-    def __init__(self, *, demo=False, job=None, ps=disks.run_ps, window=None):
+    def __init__(self, *, demo=False, job=None, ps=disks.run_ps, window=None, tour_place=None):
         self._job = job or Job()
         self._demo, self._ps, self._window = demo, ps, window
+        self._tour_place = tour_place     # --tour: the save folder, picked with no dialog, demo disk read slowly
         self._disks, self._number, self._place = [], None, None
         self._selftest = None
         if not demo:
@@ -42,7 +43,12 @@ class Api:
         if self._demo:
             from .demo.disk import IDENT, demo_disk
             fake = demo_disk(os.path.join(settings.data_dir(), "demo-disk"))
-            src, ident = FileSource(fake.path, fake.size, bad=fake.bad), IDENT
+            if self._tour_place:
+                from .tour import SlowSource
+                src = SlowSource(fake.path, fake.size, bad=fake.bad)
+            else:
+                src = FileSource(fake.path, fake.size, bad=fake.bad)
+            ident = IDENT
         else:
             src, ident = open_disk(d["path"])
         self._number = None if self._demo else number
@@ -63,6 +69,8 @@ class Api:
 
     # --- step 2 --------------------------------------------------------------------------------
     def pick_folder(self):
+        if self._tour_place:
+            return self._tour_place
         import webview
         got = self._window.create_file_dialog(webview.FileDialog.FOLDER) if self._window else None
         return got[0] if got else None

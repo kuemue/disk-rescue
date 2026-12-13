@@ -10,6 +10,7 @@ from disk_rescue.api import DEMO_NUMBER, Api
 from disk_rescue.copier import FileSource, RescueError
 from disk_rescue.demo.disk import IDENT, demo_disk
 from disk_rescue.job import Job, rescue_folder
+from disk_rescue.tour import SlowSource, free_letter
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +39,7 @@ class FakeWindow:
 @pytest.mark.parametrize("argv, admin, plan", [
     ([], True, "window"), ([], False, "relaunch_admin"),
     (["--demo"], False, "demo"), (["--demo"], True, "demo"), (["--selftest"], False, "selftest"),
+    (["--demo", "--tour"], False, "tour"), (["--tour"], False, "usage"), (["--demo", "--what"], False, "usage"),
     (["copy", "2", "D:\\R"], True, "copy"), (["copy", "2", "D:\\R"], False, "copy_refused"),
     (["copy", "2"], True, "usage"), (["--what"], True, "usage"),
 ])
@@ -165,3 +167,26 @@ def test_selftest_closes_the_window():
     assert api.selftest(True) is True and api._selftest is True
     assert win.closed.wait(5)
     assert Api(demo=True, ps=no_ps).selftest("yes") is False
+
+
+def test_tour_reads_slowly_and_picks_its_folder(tmp_path):
+    api = Api(demo=True, ps=no_ps, job=Job(piece=4 << 20), tour_place=str(tmp_path))
+    assert api.pick_folder() == str(tmp_path)          # no dialog in the tour
+    api.list_disks()
+    api.pick_disk(DEMO_NUMBER)
+    assert isinstance(api._job.src, SlowSource)
+    assert not isinstance(Api(demo=True)._job.src, SlowSource)
+
+    disk = demo_disk(str(tmp_path / "disk"))
+    waits = []
+    src = SlowSource(disk.path, disk.size, bad=disk.bad, rate=1_000_000, pause=0.1, sleep=waits.append)
+    assert src.open()
+    data, err = src.read(0, 500_000)
+    src.close()
+    assert (len(data), err, waits) == (500_000, 0, [0.6])
+
+
+def test_free_letter():
+    used = {"D:\\", "E:\\"}
+    assert free_letter(lambda p: p in used) == "F:"
+    assert free_letter(lambda p: True) is None
