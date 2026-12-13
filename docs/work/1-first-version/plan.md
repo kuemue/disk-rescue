@@ -310,7 +310,7 @@ interfaces above: they may run in parallel. Tasks 2, 2b, 4, 6, 9, 10 run in orde
 ### Hand-over 1 (session 1 stops here, context past 150k)
 Done and committed, tests pass: task 1 (setup, privacy hook), 1b (fixtures in `tests/fixtures/`, run
 49074309806), 2b (demo MBR/GPT/NTFS builders), 3 (partitions), 4 (fs_ntfs), 5 (fs_fat + fat_image),
-7 (photos), 8 (disks). Run all: `.venv\Scripts\python -m pytest -q` (61 tests at hand-over).
+7 (photos), 8 (disks). Run all: `.venv\Scripts\python -m pytest -q` (51 tests at hand-over).
 Half done: task 2. `disk_rescue/store.py` is written and committed but has NO tests yet. `copier.py` and
 `tests/test_copier.py` are not started. Port from the private rescue.py and test_rescue.py (paths in the
 session notes, never in the repo). Copier design already chosen: `Copier(source, store, map_path, *, log,
