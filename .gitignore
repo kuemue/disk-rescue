@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# disk-rescue
+!disk-rescue.spec
+*.img
+piece-*.bin
+demo-disk/
+*.vhd
