@@ -289,6 +289,41 @@ interfaces above: they may run in parallel. Tasks 2, 2b, 4, 6, 9, 10 run in orde
 ## As built
 (Hand-over notes and changes from this plan go here.)
 
+### Changes from the plan (session 1, 2026-12-13)
+- `disk_rescue/fs_common.py` (new): the `Entry` dataclass plus `is_read`, `not_tried`, `merge`, `gb`, shared
+  by both readers and files.py. Readers also have `ok` (boot sector valid), `meta_ranges()` (every metadata
+  range, for the rescue domain) and keyword args `number=`, `part_size=` (for the label).
+- `FatReader`/`ExfatReader` take `fat_time=time.mktime` (local time); tests pass `calendar.timegm`. The FAT
+  demo writer stores UTC times, so the demo shows times shifted by the PC's time zone (fix in task 10 by
+  passing `calendar.timegm` for the demo disk).
+- `make_ntfs(..., extension=())` keyword: a file's second run sits in an extension record (base + 1).
+- `photo_bytes` lives in `disk_rescue/demo/photo_bytes.py`, not `demo/__init__.py`. `demo_disk()` is not
+  written yet (task 9 or 10).
+- Fixtures workflow is its own file `.github/workflows/fixtures.yml` (push on script change + manual), not a
+  job in ci.yml. diskpart worked on the runner, so plan B was not needed.
+- The three fixtures are 1.2 to 1.5 MB gzipped each (the plan guessed under 1 MB). NTFS `fragmented.bin`
+  has 2 extents, exFAT and FAT32 have 48.
+- `disks.run_ps` calls PowerShell by its full path under `%SystemRoot%` (security review: the app runs as admin).
+- Known reader limits (marked in code): NTFS record across two MFT runs with clusters under 1 KiB; no MFT
+  mirror fallback; FAT16/FAT32 chosen by the 16-bit FAT size field, not the cluster count.
+
+### Hand-over 1 (session 1 stops here, context past 150k)
+Done and committed, tests pass: task 1 (setup, privacy hook), 1b (fixtures in `tests/fixtures/`, run
+49074309806), 2b (demo MBR/GPT/NTFS builders), 3 (partitions), 4 (fs_ntfs), 5 (fs_fat + fat_image),
+7 (photos), 8 (disks). Run all: `.venv\Scripts\python -m pytest -q` (61 tests at hand-over).
+Half done: task 2. `disk_rescue/store.py` is written and committed but has NO tests yet. `copier.py` and
+`tests/test_copier.py` are not started. Port from the private rescue.py and test_rescue.py (paths in the
+session notes, never in the repo). Copier design already chosen: `Copier(source, store, map_path, *, log,
+stop, refind=None, wait=5.0, refind_every=30.0, clock=time.monotonic, sleep=time.sleep, slow=5.0)` (clock
+and sleep injectable so the drop-off tests do not sleep); `FileSource(path, size, bad, drop)` where
+`drop=[(after_n_reads, n_fails)]` means: after that many reads one read returns error 21 and the next
+n_fails `open()` calls return False; `refind() -> str | None` gives a new path, the copier tries it through
+`open()` and keeps the old path if it is refused; reset pass 1's resume position after the first pass 1 so
+later scan rounds do not skip; errors to the window as `RescueError(code, text)`.
+Next: task 2, then 6, 9, 10, 11 (add `tests/test_real_fs.py` on the committed fixtures), 12, 13, 14.
+Stops still open: the GitHub secret `DR_BANNED_LIST` (ask the owner); asks before e2e and the adversarial
+review.
+
 Blind-spot review: READY, 85%, round 3 (40% -> 70% -> 85%; the fragmented-file check fixed after
 round 3). Left below 100: diskpart exFAT/FAT32 on the runner is untried (stop + plan B defined); the NTFS
 fake builder is large; `--selftest` on the runner is untried; the real raw-disk path (identity, drop-off,
