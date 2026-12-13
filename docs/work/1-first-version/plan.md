@@ -351,3 +351,37 @@ flush, and a `DriveFull` on flush turns them back to '?' before the map is writt
 Next: write `tests/test_copier.py` (port the 5 old self-tests on `FileSource` with a small `Store` piece size,
 plus the new tests listed in task 2), fix what they find, commit. Then tasks 6, 9, 10, 11, 12, 13, 14.
 Stops still open: the GitHub secret `DR_BANNED_LIST` (ask the owner); asks before e2e and the adversarial review.
+
+### Hand-over 3 (session 3 stops here, context past 150k)
+Done and committed, 112 tests pass (`.venv\Scripts\python -m pytest -q`, about 10 s):
+- Task 2: `tests/test_store.py` (6) and `tests/test_copier.py` (21: the 5 ported runs with 4 KiB rounding,
+  plus every new task-2 test). Fixes: resume checks `+` areas piece by piece (one lost piece no longer
+  resets a whole region); a failed flush of any kind takes back unflushed `+` marks before the map save.
+- Task 6: `disk_rescue/files.py` + `tests/test_files.py`. Signatures: `file_state(entry, state_at)`,
+  `take_out(entries, read, state_at, files_root, label, stop, log=print) -> {"saved","partly","lost",
+  "skipped","stopped"}`, `results(entries, state_at, ticked=None)`, `save_list(rows, csv_path)`, plus
+  `clean_name`, `safe_paths`. CSV result column holds raw words (saved/partly/lost); a cell starting with
+  `= + - @` gets a leading quote (security review). A partly saved file is written again when more is read.
+- Task 9: `disk_rescue/job.py` + `tests/test_job.py`. `open_disk(path) -> (RawDiskSource, ident)`;
+  `Job(*, piece=PIECE, refind=None)` with `set_disk(source, ident, info=None)`, `set_place(save) -> bool`
+  (True = continue; `RescueError("other_disk")` on another disk), `start_scan`, `set_ticks(paths)` (paths
+  are partition label or label + "\\" + folder), `start_rescue` (resumes when paused), `rescue_rest`,
+  `find_photos`, `pause`, `resume` (clears `ask_pause`), `join`, `close`, `status()`. rescue-list.csv is
+  written when a rescue ends (no separate Job.save_list). Results rows per ticked folder; limits: saved =
+  0 partly and 0 lost, mostly = partly + lost <= 10% of files, else many_lost.
+- Task 10 first half: `disk_rescue/ui/` (index.html, app.css, app.js, i18n.js en+ms, mock.js) and
+  `tests/test_ui_files.py`. `index.html?demo=step1..step5` works in a normal browser. Values go in as text.
+UI to api contract (api.py must match; not all in the plan above): app.js calls status, list_disks,
+pick_disk(number) (new), pick_folder, check_place(path) -> {ok, free, needs, same_disk, message},
+start_scan, set_ticks(paths), start_rescue, pause, resume, open_files, save_list (returns the path),
+rescue_rest, find_photos, make_image, get_language, set_language(code). status().tree nested
+{name, path, size, children?}, [] while ticking = whole-disk mode; status().message is an i18n key
+(msg_dropped, msg_on_broken_disk, msg_not_writable, msg_photos_running, msg_photos_done,
+msg_image_no_room, msg_image_done) or plain text. app.js does not call selftest (add it for --selftest).
+Open points for task 10: api.py sets `ask_pause = True` on window close while a job runs (Job never does);
+pass `fat_time=calendar.timegm` for the demo disk; write `demo.demo_disk()`; keep-awake runs only inside
+the copier (take-out and photo search can let the PC sleep); no test calls `refind`; two names differing
+only in case may be numbered differently after "Rescue the rest". Malay text is a first draft.
+Next: rest of task 10 (api.py, __main__.py, settings.py, demo_disk, test_main.py), then 11, 12, 13, 14, PR.
+Stops still open: the GitHub secret `DR_BANNED_LIST` is NOT set (checked: repo has no secrets); asks before
+e2e and the adversarial review.
