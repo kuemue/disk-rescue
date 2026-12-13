@@ -94,6 +94,7 @@ const I18N = {
     msg_photos_running: "Looking for lost photos. This can take a long time.",
     msg_photos_done: "Lost photos search finished. Look in the Found photos folder.",
     msg_image_no_room: "The save drive has no room for one image file, or it is FAT32.",
+    msg_image_running: "Making one image file. This can take a long time.",
     msg_image_done: "Image file made.",
   },
   ms: {
@@ -187,6 +188,7 @@ const I18N = {
     msg_photos_running: "Sedang mencari gambar yang hilang. Ini boleh ambil masa lama.",
     msg_photos_done: "Carian gambar selesai. Lihat dalam folder Found photos.",
     msg_image_no_room: "Pemacu simpanan tiada ruang untuk satu fail imej, atau ia FAT32.",
+    msg_image_running: "Sedang membuat satu fail imej. Ini boleh ambil masa lama.",
     msg_image_done: "Fail imej siap.",
   },
 };

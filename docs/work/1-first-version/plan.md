@@ -385,3 +385,15 @@ only in case may be numbered differently after "Rescue the rest". Malay text is 
 Next: rest of task 10 (api.py, __main__.py, settings.py, demo_disk, test_main.py), then 11, 12, 13, 14, PR.
 Stops still open: the GitHub secret `DR_BANNED_LIST` is NOT set (checked: repo has no secrets); asks before
 e2e and the adversarial review.
+
+### Session 4: task 10 second half
+Done, 126 tests pass: `api.py` (`Api(*, demo, job, ps, window)`; only public methods reach the page),
+`__main__.py` (`launch_plan` also returns `selftest` and `usage`), `settings.py` (`data_dir()`, `language()`,
+`set_language()`), `demo/disk.py` (`demo_disk(folder) -> FakeDisk`, NTFS on GPT, so the FAT time-zone point
+is gone), `tests/test_main.py`. `job.rescue_folder()` and `job.load_state()` are now shared with api.py.
+How it fits: `check_place` only checks (writable, not on the broken disk, free, needs, Continue offered when
+`rescue.json` holds this disk); the folder is opened at the first `start_scan`/`start_rescue`. Pause after a
+window close closes the window once the map is saved. `make_image` runs on the job's thread (busy check
+covers it); new key `msg_image_running` (en, ms). `--selftest`: the page calls `api.selftest(drawn)` 3 s after
+load; ran on this PC with exit 0. `copy <number> <folder>` copies the whole disk, Ctrl+C pauses.
+Not done: `--tour` (task 13). Next: 11, 12, 13, 14, PR.

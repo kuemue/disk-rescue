@@ -33,6 +33,12 @@ PASS_NO = {"3": "5"}     # the window counts R18's passes 1..5: pass 3 is the fi
 COLOR = {"+": "g", "*": "y", "/": "y", "-": "r", "?": "n"}
 
 
+def rescue_folder(save_folder, ident):
+    """<save>\\Disk Rescue - <model> <serial>: one folder per disk, so Continue finds it again."""
+    name = files.clean_name(f"Disk Rescue - {ident.get('model', '')} {ident.get('serial', '')}".strip())
+    return os.path.join(os.path.abspath(save_folder), name)
+
+
 def open_disk(path):
     """A real disk for Job.set_disk: (RawDiskSource, identity). Its open() refuses any other disk."""
     ident = disks.identity(path)
@@ -64,11 +70,10 @@ class Job:
 
     def set_place(self, save_folder):
         """Opens the rescue folder. True when it continues an earlier rescue of this same disk."""
-        name = files.clean_name(f"Disk Rescue - {self.ident.get('model', '')} {self.ident.get('serial', '')}".strip())
-        folder = os.path.join(os.path.abspath(save_folder), name)
+        folder = rescue_folder(save_folder, self.ident)
         old = None
         if os.path.exists(os.path.join(folder, "rescue.json")):
-            old = _load_state(os.path.join(folder, "rescue.json"))
+            old = load_state(os.path.join(folder, "rescue.json"))
             if not (disks.same_disk(old["disk"], self.ident) and self._same_start(folder)):
                 raise RescueError("other_disk", "This folder holds the rescue of a different disk. "
                                                 "Pick another folder. Nothing was changed.")
@@ -431,7 +436,7 @@ def _tree(label, ents):
     return root
 
 
-def _load_state(path):
+def load_state(path):
     """rescue.json, checked: it is read back from a folder the person picked."""
     try:
         with open(path, encoding="utf-8") as f:
