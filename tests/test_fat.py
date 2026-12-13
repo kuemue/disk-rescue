@@ -219,3 +219,24 @@ def test_garbage_never_raises(tmp_path):
     r, _ = reader(FatReader, path)
     r.entries()
     r.needs()
+
+
+def test_lying_boot_sector_is_refused(tmp_path):
+    """A damaged boot sector that claims a volume bigger than its partition is not trusted (memory guard)."""
+    for maker, cls, field in ((make_fat32, FatReader, (32, "<I")), (make_exfat, ExfatReader, (72, "<Q"))):
+        path, _ = build(tmp_path, maker)
+        img = bytearray(path.read_bytes())
+        off, fmt = field
+        assert reader(cls, path)[0].ok
+        img[OFF + off:OFF + off + struct.calcsize(fmt)] = struct.pack(fmt, (1 << 31) - 1)
+        path.write_bytes(img)
+        assert not reader(cls, path)[0].ok, cls
+
+
+def test_huge_folder_entry_is_capped(tmp_path):
+    from disk_rescue.fs_fat import DIR_MAX
+    path, _ = build(tmp_path, make_exfat)
+    r, _ = reader(ExfatReader, path)
+    r.maxc = 1 << 30                       # pretend the volume is huge: only the folder cap applies
+    ranges = r._dir_ranges(2, 1 << 40, True, set())
+    assert sum(n for _, n in ranges) == DIR_MAX

@@ -9,6 +9,8 @@ import time
 
 from .fs_common import Entry, gb, is_read, merge, not_tried
 
+DIR_MAX = 256 << 20   # largest folder read; real FAT folders stop at 2 MiB, exFAT at 256 MiB
+
 
 def _u16(b, o):
     return struct.unpack_from("<H", b, o)[0]
@@ -158,14 +160,15 @@ class _Reader:
         return ents, dirs
 
     def _dir_ranges(self, first, size, nofat, seen):
+        cap = DIR_MAX // self.cluster          # a damaged folder entry must not ask for gigabytes
         if nofat:
-            n = -(-size // self.cluster) if self.cluster else 0
+            n = min(-(-size // self.cluster), cap) if self.cluster else 0
             if first < 2 or first + n - 1 > self.maxc:
                 return []
             clusters = [c for c in range(first, first + n) if c not in seen]
             seen.update(clusters)
         else:
-            clusters = self._chain(first, seen=seen)[0]
+            clusters = self._chain(first, need=cap, seen=seen)[0]
         return [(self._cpos(c), self.cluster) for c in clusters]
 
     # -- public -----------------------------------------------------------------------
@@ -204,8 +207,8 @@ class FatReader(_Reader):
         data_sec = res + nf * fsz + root_secs
         count = (tot - data_sec) // spc
         self.width = 4 if fat32 else 2
-        if count < 1:
-            return False
+        if count < 1 or (self.part_size and tot * bps > self.part_size):
+            return False                       # a volume bigger than its partition is a lying boot sector
         self.kind = "FAT32" if fat32 else "FAT16"
         self.bps, self.cluster = bps, bps * spc
         self.mask, self.eoc = (0x0FFFFFFF, 0x0FFFFFF8) if fat32 else (0xFFFF, 0xFFF8)
@@ -276,9 +279,11 @@ class ExfatReader(_Reader):
             return False
         bs, cs = b[108], b[109]
         fo, fl, ho, cc, rc, nf = _u32(b, 80), _u32(b, 84), _u32(b, 88), _u32(b, 92), _u32(b, 96), b[110]
+        vl = _u64(b, 72)
         if not (9 <= bs <= 12 and bs + cs <= 25 and nf in (1, 2) and fo >= 24 and fl > 0
-                and ho >= fo + fl * nf and 2 <= rc <= cc + 1):
-            return False
+                and ho >= fo + fl * nf and 2 <= rc <= cc + 1 and ho + (cc << cs) <= vl
+                and not (self.part_size and vl << bs > self.part_size)):
+            return False                       # cluster heap past the volume, or volume past the partition
         self.bps, self.cluster, self.width = 1 << bs, 1 << (bs + cs), 4
         self.mask, self.eoc = 0xFFFFFFFF, 0xFFFFFFF8
         self.maxc = min(cc + 1, fl * self.bps // 4 - 1)

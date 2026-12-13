@@ -196,3 +196,13 @@ def test_garbage_boot_sector_is_not_ok_and_needs_nothing():
     c = Copy(bytes(4 * MIB))
     r = reader(c)
     assert not r.ok and r.needs() == [] and r.entries() == []
+
+
+def test_mft_run_off_the_partition_is_dropped():
+    c, _ = build()
+    r = reader(c)
+    g = r._geometry()
+    good = r._mft_runs(g)
+    assert good
+    r.part_size = 4096                     # now every MFT run lies past the partition end
+    assert r._mft_runs(g) == [] and r.entries() == []

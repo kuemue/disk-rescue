@@ -14,6 +14,7 @@ ROOT = 5
 FIRST_USER = 24
 LOST = "Lost and found"
 NAME_ONLY = "name only (record unreadable)"
+MAX_VOLUME = 1 << 50                 # 1 PiB: no real volume is bigger
 
 
 def fixup(r):
@@ -149,7 +150,10 @@ class NtfsReader:
         for t, a in attrs(r):
             if t == 0x80 and a[8] and a[9] == 0:
                 segs.append((struct.unpack("<Q", a[0x10:0x18])[0], _runs_of(a)))
-        return [(l, n) for _, runs in sorted(segs, key=lambda s: s[0]) for l, n in runs if l is not None]
+        cl = g[0]
+        end = self.part_size or MAX_VOLUME          # runs off the partition come from a lying record 0
+        return [(l, n) for _, runs in sorted(segs, key=lambda s: s[0]) for l, n in runs
+                if l is not None and (l + n) * cl <= end]
 
     def _scan(self, g, runs):
         cl, rs, _ = g
