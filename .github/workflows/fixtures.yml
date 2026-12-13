@@ -1,0 +1,23 @@
+# Makes the real Windows test disks (scripts/make_real_vhds.ps1) on the admin runner.
+# Download the artifact and commit it to tests/fixtures/ (see plan task 1b).
+name: fixtures
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/make_real_vhds.ps1
+      - .github/workflows/fixtures.yml
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the test disks
+        shell: pwsh
+        run: ./scripts/make_real_vhds.ps1 -Out "$env:GITHUB_WORKSPACE\fixtures-out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixtures
+          path: fixtures-out/
