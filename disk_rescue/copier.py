@@ -294,9 +294,14 @@ class Copier:
         rp, rs, rn = self.map.resume
         self.resume_pos = rp if (rs, rn) == ('?', 1) else 0
         # A '+' area whose piece file is gone (deleted, or never flushed) is read again.
+        # Checked piece by piece, so one lost piece does not send the whole region back.
         for p, s in self.map.regions('+'):
-            if not store.has(p, s):
-                self.map.mark(p, s, '?')
+            end = p + s
+            while p < end:
+                n = min(store.piece - p % store.piece, end - p)
+                if not store.has(p, n):
+                    self.map.mark(p, n, '?')
+                p += n
         self.step = max(STEP, source.sector)
         self._domain = None
         self.pos, self.passname, self.errors, self.drops = 0, "1", 0, 0
@@ -366,11 +371,11 @@ class Copier:
 
     # --- progress --------------------------------------------------------------------------------
     def save(self):
-        """Pieces on disk first, then the map (R4). A full drive un-marks what it could not keep."""
+        """Pieces on disk first, then the map (R4). A failed flush un-marks what it could not keep."""
         try:
             self.store.flush()
             self.pending = []
-        except DriveFull:
+        except Exception:
             for p, n in self.pending:
                 self.map.mark(p, n, '?')
             self.pending = []
