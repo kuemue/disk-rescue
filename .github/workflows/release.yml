@@ -28,6 +28,10 @@ jobs:
         run: |
           $hash = (Get-FileHash dist\disk-rescue.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  disk-rescue.exe" | Set-Content dist\disk-rescue.exe.sha256 -Encoding ascii
+          # The release page text: safety rules, start steps, and this build's SHA-256.
+          (Get-Content .github\release-notes.md -Raw).Replace('{SHA256}', $hash) |
+            Set-Content dist\release-notes.md -Encoding utf8
+          if (-not (Select-String -Path dist\release-notes.md -Pattern $hash -Quiet)) { throw "SHA-256 missing from release notes" }
           gh release create $env:GITHUB_REF_NAME dist\disk-rescue.exe dist\disk-rescue.exe.sha256 `
             --draft --title "Disk Rescue $env:GITHUB_REF_NAME" `
-            --notes "SHA-256 of disk-rescue.exe: $hash"
+            --notes-file dist\release-notes.md
