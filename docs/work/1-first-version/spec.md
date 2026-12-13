@@ -1,6 +1,6 @@
 # Spec: disk-rescue first version
 
-Issue: #1. From intent.md (2026-12-13, accepted with choices 1C and 2B). Status: draft.
+Issue: #1. From intent.md (2026-12-13, accepted with choices 1C and 2B). Status: accepted (2026-12-13).
 
 Design: combined mockup https://claude.ai/artifact/XJhoLKzZcA7KKEfP8sFu8R (five steps, Details
 switch) and drive choices https://claude.ai/artifact/G3hzt3VzKCKh9UqqUgEeuS (1C pieces on any
