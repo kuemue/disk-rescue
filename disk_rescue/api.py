@@ -64,7 +64,7 @@ class Api:
     # --- step 2 --------------------------------------------------------------------------------
     def pick_folder(self):
         import webview
-        got = self._window.create_file_dialog(webview.FOLDER_DIALOG) if self._window else None
+        got = self._window.create_file_dialog(webview.FileDialog.FOLDER) if self._window else None
         return got[0] if got else None
 
     def check_place(self, path):

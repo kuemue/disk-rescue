@@ -397,3 +397,21 @@ window close closes the window once the map is saved. `make_image` runs on the j
 covers it); new key `msg_image_running` (en, ms). `--selftest`: the page calls `api.selftest(drawn)` 3 s after
 load; ran on this PC with exit 0. `copy <number> <folder>` copies the whole disk, Ctrl+C pauses.
 Not done: `--tour` (task 13). Next: 11, 12, 13, 14, PR.
+
+### Session 4: task 11
+Done, 135 tests pass (about 90 s). `test_real_fs.py` runs everywhere (not skipped locally): the three fixtures
+go through the whole job; every manifest file comes out with the right SHA-256, size and time; a second run
+plants bad spots (a block in big.bin -> Partly saved, every block of one file that shares no 4 KiB block with
+anything else -> Lost) and a third puts one bad block in the file tables. `test_safety.py`: CreateFileW is
+called with GENERIC_READ only (copier and disks.identity), a full demo run leaves the disk's SHA-256
+unchanged, and the only write modes on the disk side are rescue.map, rescue.json and rescue-log.txt.
+Change from the spec (R14), found by test_real_fs: the quick scan runs passes 1, 2, trim and scrape
+(`job.SCAN_PASSES`), not only the fast ones. Passes 1 and 2 jump about 1 MB past a bad spot and nothing came
+back, so one bad 4 KiB block in the NTFS MFT hid the whole partition. Trim and scrape only touch the table areas.
+Found too: Windows adds `System Volume Information\WPSettings.dat` on exFAT and FAT32 (not in the manifests).
+Build: `disk-rescue.spec` starts from `scripts/exe_entry.py` (`__main__.py` uses package imports); `build.ps1
+[-Python]`; the exe is 12.6 MB, has `asInvoker` (no UAC manifest), `--selftest` exits 0 on this PC, and `copy`
+without admin prints the refusal. `--selftest` returns 3 without WebView2 (no message box in CI).
+ci.yml (PRs and pushes to non-main branches): privacy check (skips with a warning while the secret is
+missing), tests, build, self-test of the exe within 60 s, upload. release.yml: tag v* -> tests, build, SHA-256,
+draft release.

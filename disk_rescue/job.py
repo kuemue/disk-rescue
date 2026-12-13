@@ -20,6 +20,9 @@ from .partitions import boot_ranges, find_partitions
 from .store import PIECE, Store
 
 ROUNDS = 10              # quick scan rounds before the file tables count as read
+# Trim and scrape too: passes 1 and 2 jump about 1 MB past a bad spot, and one bad block must not hide
+# a whole file table. Only the small table areas are in the domain, so this stays quick.
+SCAN_PASSES = ("1", "2", "trim", "scrape")
 SQUARES = 800            # disk map squares (R20)
 STEADY = 300             # seconds of reading before a time left is shown (R19)
 START = 64 << 10         # first bytes compared before "Continue" (R13)
@@ -218,7 +221,7 @@ class Job:
             self._log(f"Quick scan, round {rnd + 1}: reading {sum(n for _, n in need) / 1e6:.1f} MB "
                       f"of partition and file tables.")
             self.cop.domain = need
-            self.cop.run(("1", "2"))
+            self.cop.run(SCAN_PASSES)
         self.parts = [(r, ents) for r in readers if r.ok and (ents := r.entries())]
         self.mode = "folders" if self.parts else "disk"
         self.tree = [_tree(r.label, ents) for r, ents in self.parts]   # [] = whole-disk mode (R17)

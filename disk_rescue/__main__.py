@@ -91,6 +91,8 @@ def webview2_installed():
 
 def run_window(demo=False, selftest=False):
     if not webview2_installed():
+        if selftest:                  # no message box: nobody is there to close it
+            return 3
         ctypes.windll.user32.MessageBoxW(
             None, "Disk Rescue needs Microsoft Edge WebView2. Download it free from Microsoft:\n\n"
                   + WEBVIEW2_LINK, "Disk Rescue", 0x30)
