@@ -140,7 +140,8 @@ def take_out(entries, read, state_at, files_root, label, stop, log=print):
             continue
         target = _long(dest if state == "saved" else _partly_name(dest))
         try:
-            if os.path.isfile(target) and os.path.getsize(target) == e.size:
+            # a partly file is written again: a later pass may have read more of it
+            if state == "saved" and os.path.isfile(target) and os.path.getsize(target) == e.size:
                 counts["skipped"] += 1
             else:
                 os.makedirs(os.path.dirname(target), exist_ok=True)

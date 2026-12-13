@@ -159,6 +159,14 @@ def test_partly_replaced_by_saved(tmp_path):
     assert not out(tmp_path, "a", "doc (partly saved).txt").exists()
 
 
+def test_partly_file_refreshed_when_more_is_read(tmp_path):
+    e = f("a\\doc.txt", 2000, [(0, 0, 2000)])
+    run(tmp_path, [e], ranges=[(0, 500)])
+    c, _ = run(tmp_path, [e], ranges=[(0, 1500)])
+    assert c["partly"] == 1
+    assert out(tmp_path, "a", "doc (partly saved).txt").read_bytes() == DISK[:1500] + bytes(500)
+
+
 def test_skip_when_unchanged(tmp_path):
     e = f("doc.txt", 500, [(0, 0, 500)])
     assert run(tmp_path, [e])[0]["saved"] == 1
